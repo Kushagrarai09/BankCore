@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bankcore
+      POSTGRES_PASSWORD: bankcore
+      POSTGRES_DB: bankcore
+    ports: ["5432:5432"]
+    volumes: [bankcore_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bankcore -d bankcore"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  api:
+    build: .
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://bankcore:bankcore@postgres:5432/bankcore?sslmode=disable
+      JWT_SECRET: change-this-secret-before-any-shared-deployment
+    ports: ["8080:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  bankcore_data:
